@@ -1,3 +1,9 @@
+import pytesseract
+import fitz
+from PIL import Image
+import io
+
+pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
 import pickle
 import re
 from flask import Flask, request, jsonify, render_template
@@ -82,6 +88,58 @@ def batch():
         results.append({'text': text[:60], 'sentiment': sentiment})
 
     return jsonify({'results': results, 'counts': counts})
+
+@app.route('/upload', methods=['POST'])
+def upload():
+    if 'file' not in request.files:
+        return jsonify({'error': 'No file uploaded'}), 400
+
+    file = request.files['file']
+    filename = file.filename.lower()
+    text = ''
+
+    try:
+        if filename.endswith('.pdf'):
+            pdf_bytes = file.read()
+            doc = fitz.open(stream=pdf_bytes, filetype='pdf')
+            for page in doc:
+                text += page.get_text()
+
+        elif filename.endswith('.txt'):
+            text = file.read().decode('utf-8')
+
+        elif filename.endswith(('.png', '.jpg', '.jpeg')):
+            img = Image.open(file)
+            text = pytesseract.image_to_string(img)
+
+        else:
+            return jsonify({'error': 'Unsupported file type. Use PNG, JPG, PDF or TXT'}), 400
+
+        text = text.strip()
+        if not text:
+            return jsonify({'error': 'No text found in file'}), 400
+
+        cleaned = clean_text(text)
+        vec = vectorizer.transform([cleaned])
+        lr_pred = model.predict(vec)[0]
+        lr_prob = model.predict_proba(vec)[0]
+        lr_confidence = round(max(lr_prob) * 100, 2)
+        lr_sentiment = get_sentiment_label(lr_pred)
+
+        blob = TextBlob(text)
+        tb_polarity = blob.sentiment.polarity
+        tb_sentiment = get_sentiment_label(None, tb_polarity)
+
+        return jsonify({
+            'text': text[:300],
+            'lr_sentiment': lr_sentiment,
+            'lr_confidence': lr_confidence,
+            'tb_sentiment': tb_sentiment,
+            'tb_polarity': round(tb_polarity, 3)
+        })
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
     app.run(debug=True)

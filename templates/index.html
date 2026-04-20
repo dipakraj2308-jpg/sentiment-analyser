@@ -3,121 +3,525 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sentiment Analyser</title>
+  <title>SentimentIQ — Analyse Any Text</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; color: #333; }
-    .navbar { background: #2c3e50; padding: 1rem 2rem; color: white; font-size: 1.3rem; font-weight: 600; }
-    .container { max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; }
-    .tab { padding: 10px 24px; border-radius: 8px; border: none; cursor: pointer;
-           background: white; color: #666; font-size: 14px; font-weight: 500;
-           border: 1.5px solid #ddd; transition: all 0.2s; }
-    .tab.active { background: #2c3e50; color: white; border-color: #2c3e50; }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #f7f7f9;
+      --white: #ffffff;
+      --border: #e8e8ed;
+      --text: #1a1a2e;
+      --muted: #8a8a9a;
+      --accent: #5b5ef4;
+      --accent-light: #efeffe;
+      --positive: #16a34a;
+      --positive-bg: #f0fdf4;
+      --positive-border: #bbf7d0;
+      --negative: #dc2626;
+      --negative-bg: #fef2f2;
+      --negative-border: #fecaca;
+      --neutral: #d97706;
+      --neutral-bg: #fffbeb;
+      --neutral-border: #fde68a;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+    }
+
+    nav {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 0 40px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+
+    .logo span { color: var(--accent); }
+
+    .nav-pill {
+      background: var(--positive-bg);
+      color: var(--positive);
+      border: 1px solid var(--positive-border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 56px 24px 40px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: var(--accent-light);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+      letter-spacing: 0.3px;
+    }
+
+    h1 {
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1.1;
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+
+    h1 span { color: var(--accent); }
+
+    .hero-sub {
+      font-size: 15px;
+      color: var(--muted);
+      max-width: 440px;
+      margin: 0 auto 36px;
+      line-height: 1.7;
+    }
+
+    .main {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 24px 60px;
+    }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 9px;
+      border-radius: 7px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: transparent;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      background: var(--white);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
     .panel { display: none; }
     .panel.active { display: block; }
-    .card { background: white; border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-    textarea { width: 100%; padding: 12px; border: 1.5px solid #ddd; border-radius: 8px;
-               font-size: 14px; resize: vertical; min-height: 120px; font-family: inherit;
-               outline: none; transition: border 0.2s; }
-    textarea:focus { border-color: #2c3e50; }
-    button.analyze { background: #2c3e50; color: white; border: none; padding: 12px 32px;
-                     border-radius: 8px; font-size: 15px; cursor: pointer; margin-top: 12px;
-                     font-weight: 500; transition: background 0.2s; }
-    button.analyze:hover { background: #34495e; }
-    .results { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
-    .result-box { background: #f8f9fa; border-radius: 10px; padding: 1rem; text-align: center; }
-    .result-box h3 { font-size: 13px; color: #888; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .sentiment-badge { display: inline-block; padding: 6px 20px; border-radius: 20px;
-                       font-size: 15px; font-weight: 600; margin: 6px 0; }
-    .Positive { background: #d4edda; color: #155724; }
-    .Negative { background: #f8d7da; color: #721c24; }
-    .Neutral  { background: #fff3cd; color: #856404; }
-    .confidence { font-size: 12px; color: #888; margin-top: 4px; }
-    .polarity   { font-size: 12px; color: #888; margin-top: 4px; }
-    .loader { display: none; color: #888; font-size: 13px; margin-top: 10px; }
-    .error  { color: #c0392b; font-size: 13px; margin-top: 10px; display: none; }
-    .batch-input { width: 100%; padding: 12px; border: 1.5px solid #ddd; border-radius: 8px;
-                   font-size: 13px; min-height: 160px; font-family: inherit; resize: vertical; outline: none; }
-    .batch-input:focus { border-color: #2c3e50; }
-    .batch-hint { font-size: 12px; color: #aaa; margin-top: 6px; }
-    .batch-results { margin-top: 1rem; }
-    .batch-row { display: flex; justify-content: space-between; align-items: center;
-                 padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; background: #f8f9fa;
-                 font-size: 13px; }
-    .chart-wrap { margin-top: 1.5rem; max-width: 340px; }
-    .section-label { font-size: 13px; font-weight: 600; color: #555; margin-bottom: 10px; }
+
+    .input-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      resize: none;
+      min-height: 120px;
+      outline: none;
+      transition: border 0.2s;
+      line-height: 1.7;
+      margin-bottom: 12px;
+    }
+
+    textarea:focus { border-color: var(--accent); background: var(--white); }
+    textarea::placeholder { color: #c0c0cc; }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.2px;
+    }
+
+    .btn:hover { background: #4a4de3; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(91,94,244,0.3); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .loader {
+      display: none;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .error {
+      display: none;
+      font-size: 13px;
+      color: var(--negative);
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .results { display: none; margin-top: 16px; }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .result-card {
+      border-radius: 12px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      animation: slideUp 0.35s ease forwards;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-card.positive { background: var(--positive-bg); border-color: var(--positive-border); }
+    .result-card.negative { background: var(--negative-bg); border-color: var(--negative-border); }
+    .result-card.neutral  { background: var(--neutral-bg);  border-color: var(--neutral-border); }
+
+    .model-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .sentiment-label {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .sentiment-label.positive { color: var(--positive); }
+    .sentiment-label.negative { color: var(--negative); }
+    .sentiment-label.neutral  { color: var(--neutral); }
+
+    .conf-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin: 10px 0 5px;
+      font-weight: 500;
+    }
+
+    .conf-bar {
+      height: 4px;
+      background: rgba(0,0,0,0.08);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .conf-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.8s ease;
+      width: 0%;
+    }
+
+    .conf-fill.positive { background: var(--positive); }
+    .conf-fill.negative { background: var(--negative); }
+    .conf-fill.neutral  { background: var(--neutral); }
+
+    .polarity {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--accent);
+      margin-top: 10px;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .batch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 14px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      animation: slideUp 0.3s ease forwards;
+    }
+
+    .batch-text { color: var(--muted); flex: 1; text-align: left; margin-right: 12px; }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 20px;
+      flex-shrink: 0;
+      letter-spacing: 0.5px;
+    }
+
+    .badge.Positive { background: var(--positive-bg); color: var(--positive); border: 1px solid var(--positive-border); }
+    .badge.Negative { background: var(--negative-bg); color: var(--negative); border: 1px solid var(--negative-border); }
+    .badge.Neutral  { background: var(--neutral-bg);  color: var(--neutral);  border: 1px solid var(--neutral-border); }
+
+    .chart-wrap {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 16px;
+      max-width: 340px;
+    }
+
+    .chart-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    footer {
+      text-align: center;
+      padding: 24px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #c0c0cc;
+      border-top: 1px solid var(--border);
+      background: var(--white);
+    }
   </style>
 </head>
 <body>
 
-<div class="navbar">Sentiment Analyser</div>
+<nav>
+  <div class="logo">Sentiment<span>IQ</span></div>
+  <div class="nav-pill">LR Accuracy: 89.18%</div>
+</nav>
 
-<div class="container">
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab('single')">Single Review</button>
-    <button class="tab" onclick="switchTab('batch')">Batch Analysis</button>
-  </div>
+<div class="hero">
+  <div class="hero-badge">Dual Model Analysis</div>
+  <h1>Understand what people<br><span>really feel</span></h1>
+  <p class="hero-sub">Analyse reviews, comments and feedback from any platform. Powered by Logistic Regression trained on 50,000 real reviews.</p>
+</div>
 
-  <!-- Single Panel -->
-  <div class="panel active" id="single">
-    <div class="card">
-      <p class="section-label">Enter a review or comment</p>
-      <textarea id="reviewText" placeholder="e.g. The food was amazing and the service was great!"></textarea>
-      <br>
-      <button class="analyze" onclick="analyzeSingle()">Analyse</button>
-      <div class="loader" id="loader">Analysing...</div>
-      <div class="error"  id="errorMsg"></div>
+<div class="main">
+
+  <div class="stats-row" style="margin-bottom:16px;">
+    <div class="stat-box">
+      <div class="stat-val">89%</div>
+      <div class="stat-label">LR Accuracy</div>
     </div>
-    <div class="results" id="results" style="display:none;">
-      <div class="result-box">
-        <h3>Logistic Regression</h3>
-        <div class="sentiment-badge" id="lrBadge"></div>
-        <div class="confidence" id="lrConf"></div>
-      </div>
-      <div class="result-box">
-        <h3>TextBlob</h3>
-        <div class="sentiment-badge" id="tbBadge"></div>
-        <div class="polarity"   id="tbPol"></div>
-      </div>
+    <div class="stat-box">
+      <div class="stat-val">50k</div>
+      <div class="stat-label">Training Reviews</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val">2</div>
+      <div class="stat-label">Models Running</div>
     </div>
   </div>
 
-  <!-- Batch Panel -->
-  <div class="panel" id="batch">
-    <div class="card">
-      <p class="section-label">Enter multiple reviews (one per line)</p>
-      <textarea class="batch-input" id="batchText"
-        placeholder="The pizza was delicious!
-Terrible service, never coming back.
-It was okay, nothing special."></textarea>
-      <div class="batch-hint">One review per line. Minimum 2 lines.</div>
-      <br>
-      <button class="analyze" onclick="analyzeBatch()">Analyse All</button>
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('single', this)">Single Review</button>
+      <button class="tab" onclick="switchTab('batch', this)">Batch Analysis</button>
+      <button class="tab" onclick="switchTab('upload', this)">Upload File</button>
     </div>
-    <div id="batchOut"></div>
+
+    <div class="panel active" id="single">
+      <div class="input-label">Enter a review or comment</div>
+      <textarea id="reviewText" placeholder="e.g. The food was amazing and the service was fantastic!"></textarea>
+      <button class="btn" id="analyseBtn" onclick="analyseSingle()">Analyse Sentiment</button>
+      <div class="loader" id="loader">analysing...</div>
+      <div class="error" id="errorMsg"></div>
+
+      <div class="results" id="results">
+        <div class="results-grid">
+          <div class="result-card" id="lrCard">
+            <div class="model-tag">Logistic Regression</div>
+            <div class="sentiment-label" id="lrLabel"></div>
+            <div class="conf-row">
+              <span>Confidence</span>
+              <span id="lrConfText"></span>
+            </div>
+            <div class="conf-bar">
+              <div class="conf-fill" id="lrFill"></div>
+            </div>
+          </div>
+          <div class="result-card" id="tbCard">
+            <div class="model-tag">TextBlob</div>
+            <div class="sentiment-label" id="tbLabel"></div>
+            <div class="polarity" id="tbPol"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="batch">
+      <div class="input-label">Enter multiple reviews</div>
+      <textarea id="batchText" placeholder="The pizza was delicious!&#10;Terrible service, never coming back.&#10;It was okay, nothing special."></textarea>
+      <div class="hint">// one review per line · minimum 2</div>
+      <button class="btn" onclick="analyseBatch()">Analyse All</button>
+      <div id="batchOut"></div>
+    </div>
   </div>
 </div>
+
+<div class="panel" id="upload">
+  <div class="input-label">Upload a file to analyse</div>
+  <div style="border:2px dashed var(--border);border-radius:10px;padding:32px;text-align:center;margin-bottom:12px;background:var(--bg);">
+    <div style="font-size:28px;margin-bottom:8px;">📄</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">PNG, JPG, PDF or TXT files supported</div>
+    <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.pdf,.txt" style="display:none" onchange="handleFileChange(this)">
+    <button class="btn" style="width:auto;padding:10px 24px;" onclick="document.getElementById('fileInput').click()">Choose File</button>
+    <div id="fileName" style="margin-top:10px;font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace;"></div>
+  </div>
+  <button class="btn" id="uploadBtn" onclick="analyseUpload()">Analyse File</button>
+  <div class="loader" id="uploadLoader">extracting text and analysing...</div>
+  <div class="error" id="uploadError"></div>
+  <div class="results" id="uploadResults">
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:12px;">
+      <div style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-bottom:6px;">EXTRACTED TEXT PREVIEW</div>
+      <div id="extractedText" style="font-size:13px;color:var(--text);line-height:1.7;"></div>
+    </div>
+    <div class="results-grid">
+      <div class="result-card" id="upLrCard">
+        <div class="model-tag">Logistic Regression</div>
+        <div class="sentiment-label" id="upLrLabel"></div>
+        <div class="conf-row">
+          <span>Confidence</span>
+          <span id="upLrConfText"></span>
+        </div>
+        <div class="conf-bar">
+          <div class="conf-fill" id="upLrFill"></div>
+        </div>
+      </div>
+      <div class="result-card" id="upTbCard">
+        <div class="model-tag">TextBlob</div>
+        <div class="sentiment-label" id="upTbLabel"></div>
+        <div class="polarity" id="upTbPol"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>built with flask · scikit-learn · textblob · trained on imdb 50k</footer>
 
 <script>
 let chartInstance = null;
 
-function switchTab(tab) {
+function switchTab(tab, el) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
   document.getElementById(tab).classList.add('active');
-  event.target.classList.add('active');
 }
 
-async function analyzeSingle() {
-  const text = document.getElementById('reviewText').value.trim();
+async function analyseSingle() {
+  const text   = document.getElementById('reviewText').value.trim();
+  const btn    = document.getElementById('analyseBtn');
   const loader = document.getElementById('loader');
   const errEl  = document.getElementById('errorMsg');
   const resEl  = document.getElementById('results');
 
-  if (!text) { showError('Please enter some text.'); return; }
+  if (!text) { showError('Please enter some text first.'); return; }
+
+  btn.disabled = true;
+  btn.textContent = 'Analysing...';
   loader.style.display = 'block';
   errEl.style.display  = 'none';
   resEl.style.display  = 'none';
@@ -131,25 +535,40 @@ async function analyzeSingle() {
     const data = await res.json();
     if (data.error) { showError(data.error); return; }
 
-    const lrB = document.getElementById('lrBadge');
-    lrB.textContent  = data.lr_sentiment;
-    lrB.className    = 'sentiment-badge ' + data.lr_sentiment;
-    document.getElementById('lrConf').textContent = 'Confidence: ' + data.lr_confidence + '%';
+    const lrS = data.lr_sentiment;
+    const tbS = data.tb_sentiment;
+    const conf = data.lr_confidence;
 
-    const tbB = document.getElementById('tbBadge');
-    tbB.textContent  = data.tb_sentiment;
-    tbB.className    = 'sentiment-badge ' + data.tb_sentiment;
-    document.getElementById('tbPol').textContent  = 'Polarity: ' + data.tb_polarity;
+    document.getElementById('lrCard').className  = 'result-card ' + lrS.toLowerCase();
+    document.getElementById('tbCard').className  = 'result-card ' + tbS.toLowerCase();
 
-    resEl.style.display = 'grid';
+    const lrL = document.getElementById('lrLabel');
+    lrL.textContent = lrS;
+    lrL.className   = 'sentiment-label ' + lrS.toLowerCase();
+
+    const tbL = document.getElementById('tbLabel');
+    tbL.textContent = tbS;
+    tbL.className   = 'sentiment-label ' + tbS.toLowerCase();
+
+    document.getElementById('lrConfText').textContent = conf + '%';
+    const fill = document.getElementById('lrFill');
+    fill.className = 'conf-fill ' + lrS.toLowerCase();
+    setTimeout(() => { fill.style.width = conf + '%'; }, 50);
+
+    document.getElementById('tbPol').textContent =
+      'polarity: ' + (data.tb_polarity >= 0 ? '+' : '') + data.tb_polarity;
+
+    resEl.style.display = 'block';
   } catch(e) {
-    showError('Something went wrong. Is Flask running?');
+    showError('Something went wrong. Is the server running?');
   } finally {
+    btn.disabled = false;
+    btn.textContent = 'Analyse Sentiment';
     loader.style.display = 'none';
   }
 }
 
-async function analyzeBatch() {
+async function analyseBatch() {
   const raw   = document.getElementById('batchText').value.trim();
   const texts = raw.split('\n').map(t => t.trim()).filter(t => t.length > 0);
   if (texts.length < 2) { alert('Please enter at least 2 reviews.'); return; }
@@ -160,43 +579,127 @@ async function analyzeBatch() {
     body: JSON.stringify({texts})
   });
   const data = await res.json();
+  const c    = data.counts;
 
-  let html = '<div class="card"><p class="section-label">Results</p>';
+  let html = '<div style="margin-top:16px;">';
   data.results.forEach(r => {
     html += `<div class="batch-row">
-      <span>${r.text}</span>
-      <span class="sentiment-badge ${r.sentiment}">${r.sentiment}</span>
+      <span class="batch-text">${r.text}</span>
+      <span class="badge ${r.sentiment}">${r.sentiment}</span>
     </div>`;
   });
+  html += '</div>';
 
   html += `<div class="chart-wrap">
-    <p class="section-label" style="margin-top:1rem">Sentiment distribution</p>
+    <div class="chart-title">Sentiment Distribution</div>
     <canvas id="sentChart"></canvas>
-  </div></div>`;
+  </div>`;
+
   document.getElementById('batchOut').innerHTML = html;
 
   if (chartInstance) chartInstance.destroy();
   const ctx = document.getElementById('sentChart').getContext('2d');
-  const c   = data.counts;
   chartInstance = new Chart(ctx, {
     type: 'bar',
     data: {
-      labels: ['Positive','Negative','Neutral'],
-      datasets: [{ data: [c.Positive, c.Negative, c.Neutral],
-        backgroundColor: ['#d4edda','#f8d7da','#fff3cd'],
-        borderColor:     ['#155724','#721c24','#856404'],
-        borderWidth: 1.5 }]
+      labels: ['Positive', 'Negative', 'Neutral'],
+      datasets: [{
+        data: [c.Positive, c.Negative, c.Neutral],
+        backgroundColor: ['#f0fdf4', '#fef2f2', '#fffbeb'],
+        borderColor: ['#16a34a', '#dc2626', '#d97706'],
+        borderWidth: 2,
+        borderRadius: 6,
+      }]
     },
-    options: { plugins: { legend: { display: false } },
-               scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'JetBrains Mono', size: 11 }, color: '#8a8a9a' } },
+        y: { beginAtZero: true, ticks: { stepSize: 1, font: { family: 'JetBrains Mono', size: 11 }, color: '#8a8a9a' }, grid: { color: '#e8e8ed' } }
+      }
+    }
   });
 }
 
 function showError(msg) {
   const e = document.getElementById('errorMsg');
-  e.textContent    = msg;
-  e.style.display  = 'block';
+  e.textContent   = msg;
+  e.style.display = 'block';
+  document.getElementById('analyseBtn').disabled = false;
+  document.getElementById('analyseBtn').textContent = 'Analyse Sentiment';
   document.getElementById('loader').style.display = 'none';
+}
+
+function handleFileChange(input) {
+  const name = input.files[0] ? input.files[0].name : '';
+  document.getElementById('fileName').textContent = name ? '// ' + name : '';
+}
+
+async function analyseUpload() {
+  const fileInput = document.getElementById('fileInput');
+  const btn       = document.getElementById('uploadBtn');
+  const loader    = document.getElementById('uploadLoader');
+  const errEl     = document.getElementById('uploadError');
+  const resEl     = document.getElementById('uploadResults');
+
+  if (!fileInput.files[0]) { 
+    document.getElementById('uploadError').textContent = 'Please choose a file first.';
+    document.getElementById('uploadError').style.display = 'block';
+    return; 
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Analysing...';
+  loader.style.display = 'block';
+  errEl.style.display  = 'none';
+  resEl.style.display  = 'none';
+
+  try {
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+
+    const res  = await fetch('/upload', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (data.error) { 
+      errEl.textContent   = data.error;
+      errEl.style.display = 'block';
+      return; 
+    }
+
+    document.getElementById('extractedText').textContent = data.text + (data.text.length >= 300 ? '...' : '');
+
+    const lrS = data.lr_sentiment;
+    const tbS = data.tb_sentiment;
+    const conf = data.lr_confidence;
+
+    document.getElementById('upLrCard').className  = 'result-card ' + lrS.toLowerCase();
+    document.getElementById('upTbCard').className  = 'result-card ' + tbS.toLowerCase();
+
+    const upLrL = document.getElementById('upLrLabel');
+    upLrL.textContent = lrS;
+    upLrL.className   = 'sentiment-label ' + lrS.toLowerCase();
+
+    const upTbL = document.getElementById('upTbLabel');
+    upTbL.textContent = tbS;
+    upTbL.className   = 'sentiment-label ' + tbS.toLowerCase();
+
+    document.getElementById('upLrConfText').textContent = conf + '%';
+    const fill = document.getElementById('upLrFill');
+    fill.className = 'conf-fill ' + lrS.toLowerCase();
+    setTimeout(() => { fill.style.width = conf + '%'; }, 50);
+
+    document.getElementById('upTbPol').textContent =
+      'polarity: ' + (data.tb_polarity >= 0 ? '+' : '') + data.tb_polarity;
+
+    resEl.style.display = 'block';
+  } catch(e) {
+    errEl.textContent   = 'Something went wrong.';
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Analyse File';
+    loader.style.display = 'none';
+  }
 }
 </script>
 </body>
