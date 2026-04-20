@@ -1,0 +1,6 @@
+flask
+textblob
+pandas
+scikit-learn
+nltk
+gunicorn
